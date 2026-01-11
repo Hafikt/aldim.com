@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALDIM.COM | Eskiyi Sat, Yeniyi Al</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brandBlue: '#2563eb', // Primary
+                        brandOrange: '#f97316', // Accent
+                        brandDark: '#1e293b',
+                        brandLight: '#f8fafc',
+                        brandHover: '#eff6ff'
+                    },
+                    boxShadow: {
+                        'glow': '0 0 15px rgba(249, 115, 22, 0.3)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #f8fafc; color: #1e293b; }
+        input, select, textarea { background-color: #ffffff !important; color: #1e293b !important; border: 1px solid #e2e8f0; transition: all 0.3s ease; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #f97316; box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.1); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes bounce-small { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+        .animate-bounce-click { animation: bounce-small 0.3s ease; }
+        .backdrop-blur-custom { backdrop-filter: blur(8px); background-color: rgba(30, 41, 59, 0.7); }
+        
+        /* Custom Scrollbar for Filters */
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="antialiased flex flex-col min-h-screen">
+
+    <!-- HEADER -->
+    <header class="bg-brandBlue text-white sticky top-0 z-50 shadow-lg">
+        <div class="container mx-auto px-4 h-20 flex items-center justify-between">
+            <a href="#" onclick="app.logic.resetApp(); return false;" class="text-2xl font-bold tracking-tight flex items-center gap-2 group">
+                <i class="fa-solid fa-rotate group-hover:rotate-180 transition duration-700"></i> ALDIM.COM
+            </a>
+            
+            <!-- Desktop Nav -->
+            <div class="hidden md:flex relative group h-full items-center">
+                <button class="flex items-center gap-2 font-medium hover:text-blue-100 transition h-full">
+                    Kategoriler <i class="fa-solid fa-chevron-down text-xs"></i>
+                </button>
+                <div class="absolute top-full left-0 pt-4 w-48 hidden group-hover:block z-50">
+                    <div class="bg-white text-brandDark rounded-lg shadow-xl py-2 border border-gray-100 animate-fade-in">
+                        <a href="#" onclick="app.logic.filterByCategory('Telefon'); return false;" class="block px-4 py-2 hover:bg-brandHover hover:text-brandBlue">Telefonlar</a>
+                        <a href="#" onclick="app.logic.filterByCategory('Laptop'); return false;" class="block px-4 py-2 hover:bg-brandHover hover:text-brandBlue">Laptoplar</a>
+                        <a href="#" onclick="app.logic.filterByCategory('Konsol'); return false;" class="block px-4 py-2 hover:bg-brandHover hover:text-brandBlue">Konsollar</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="hidden md:block flex-1 max-w-lg mx-8 relative">
+                <input type="text" id="globalSearch" placeholder="Marka, model veya özellik ara..." 
+                    class="w-full px-4 py-2.5 rounded-full text-brandDark placeholder-gray-400 focus:ring-2 focus:ring-brandOrange border-none shadow-inner">
+                <i class="fa-solid fa-magnifying-glass absolute right-4 top-3 text-gray-400"></i>
+                <div id="searchResults" class="absolute top-full left-0 w-full bg-white text-brandDark mt-2 rounded-lg shadow-xl hidden overflow-hidden z-50 border border-gray-100"></div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-4">
+                <button onclick="app.modals.compare.open()" class="relative hover:text-blue-100 transition hidden md:block group" title="Karşılaştır">
+                    <i class="fa-solid fa-scale-balanced text-xl"></i>
+                    <span id="headerCompareBadge" class="absolute -top-2 -right-2 bg-brandOrange text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center hidden shadow-sm">0</span>
+                </button>
+                <button onclick="app.router('favorites')" class="relative hover:text-blue-100 transition" title="Favoriler">
+                    <i class="fa-regular fa-heart text-xl"></i>
+                    <span id="headerFavBadge" class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center hidden shadow-sm">0</span>
+                </button>
+                <button onclick="app.router('cart')" class="relative hover:text-blue-100 transition" title="Sepet">
+                    <i class="fa-solid fa-cart-shopping text-xl"></i>
+                    <span id="headerCartBadge" class="absolute -top-2 -right-2 bg-brandOrange text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center hidden shadow-sm">0</span>
+                </button>
+                <button onclick="app.modals.auth.open()" class="hidden md:block hover:text-blue-100 font-medium">Giriş Yap</button>
+                <button onclick="app.modals.tradeIn.open()" class="bg-brandOrange hover:bg-orange-600 text-white px-5 py-2 rounded-full font-bold shadow-glow transition transform hover:scale-105">Satış Yap</button>
+            </div>
+        </div>
+        
+        <!-- Mobile Search -->
+        <div class="md:hidden px-4 pb-4">
+             <input type="text" id="mobileSearch" placeholder="Ürün ara..." class="w-full px-4 py-2 rounded-lg text-brandDark border-none shadow-inner">
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main id="app-container" class="flex-grow"></main>
+
+    <!-- FOOTER -->
+    <footer class="bg-brandDark text-gray-300 mt-auto pt-16 pb-8 border-t border-gray-800">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
+                <div><h3 class="text-2xl font-bold text-white mb-4">ALDIM.COM</h3><p class="mb-4 text-sm text-gray-400">Teknolojini yenilemenin en güvenli, hızlı ve kârlı yolu.</p></div>
+                <div><h4 class="text-white font-semibold mb-4">Hızlı Erişim</h4><ul class="space-y-2 text-sm"><li><a href="#" onclick="app.logic.resetApp();" class="hover:text-brandOrange transition">Ana Sayfa</a></li><li><a href="#" onclick="app.logic.filterByCategory('Telefon');" class="hover:text-brandOrange transition">Telefonlar</a></li></ul></div>
+                <div><h4 class="text-white font-semibold mb-4">Kurumsal</h4><ul class="space-y-2 text-sm"><li><a href="#" onclick="app.modals.info.open('Hakkımızda')" class="hover:text-brandOrange transition">Hakkımızda</a></li><li><a href="#" onclick="app.modals.contact.open()" class="hover:text-brandOrange transition">İletişim</a></li></ul></div>
+                <div><h4 class="text-white font-semibold mb-4">Bülten</h4><div class="flex gap-2"><input type="email" placeholder="E-posta" class="w-full px-3 py-2 rounded-lg bg-gray-800 border-gray-700 text-white focus:ring-1 focus:ring-brandOrange outline-none"><button class="bg-brandOrange text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition">Kayıt</button></div></div>
+            </div>
+            <div class="border-t border-gray-800 pt-8 text-xs text-center text-gray-500">© 2024 ALDIM.COM - Tüm hakları saklıdır.</div>
+        </div>
+    </footer>
+
+    <!-- FAB (Floating Action Button) -->
+    <button onclick="app.modals.compare.open()" class="fixed bottom-6 right-6 w-14 h-14 bg-brandOrange text-white rounded-full shadow-lg flex items-center justify-center z-40 hover:scale-110 transition duration-300 group hover:shadow-glow"><i class="fa-solid fa-scale-balanced text-xl"></i><span id="fabCompareBadge" class="absolute top-0 right-0 bg-brandBlue w-5 h-5 rounded-full text-xs flex items-center justify-center border-2 border-white hidden font-bold">0</span></button>
+    
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toast-container" class="fixed bottom-24 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MODALS -->
+    
+    <!-- Auth Modal -->
+    <div id="authModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center"><div class="absolute inset-0 backdrop-blur-custom" onclick="app.modals.auth.close()"></div><div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden p-8 animate-fade-in relative z-10"><button onclick="app.modals.auth.close()" class="absolute top-4 right-4 text-gray-400 hover:text-brandDark"><i class="fa-solid fa-xmark text-xl"></i></button><div id="loginView"><h2 class="text-2xl font-bold text-center mb-6 text-brandDark">Giriş Yap</h2><form onsubmit="event.preventDefault(); app.modals.auth.login();" class="space-y-4"><input type="email" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-brandOrange focus:ring-1 focus:ring-brandOrange outline-none" placeholder="E-posta" required><input type="password" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-brandOrange focus:ring-1 focus:ring-brandOrange outline-none" placeholder="Şifre" required><button class="w-full bg-brandBlue text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition shadow-lg">Giriş Yap</button></form></div></div></div>
+    
+    <!-- Trade In Modal -->
+    <div id="tradeInModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center"><div class="absolute inset-0 backdrop-blur-custom bg-black/40" onclick="app.modals.tradeIn.close()"></div><div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl p-0 overflow-hidden animate-fade-in relative z-10 flex flex-col max-h-[90vh]"><div class="bg-brandBlue p-4 flex justify-between items-center text-white shrink-0"><h3 class="font-bold text-lg flex items-center"><i class="fa-solid fa-money-bill-transfer mr-2"></i>Cihazını Nakite Çevir</h3><button onclick="app.modals.tradeIn.close()"><i class="fa-solid fa-xmark text-xl hover:rotate-90 transition"></i></button></div><div class="p-8 overflow-y-auto custom-scroll" id="tradeInContent"></div></div></div>
+    
+    <!-- Compare Modal -->
+    <div id="compareModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center"><div class="absolute inset-0 backdrop-blur-custom" onclick="app.modals.compare.close()"></div><div class="absolute inset-4 md:inset-10 bg-white rounded-2xl shadow-2xl overflow-hidden animate-fade-in flex flex-col z-10"><div class="bg-gray-50 p-4 border-b flex justify-between items-center shrink-0"><h2 class="text-xl font-bold text-brandDark">Karşılaştırma</h2><button onclick="app.modals.compare.close()"><i class="fa-solid fa-xmark text-2xl hover:text-red-500 transition"></i></button></div><div class="flex-1 overflow-auto p-4 custom-scroll" id="compareContent"></div></div></div>
+    
+    <!-- Info Modal -->
+    <div id="infoModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center"><div class="absolute inset-0 backdrop-blur-custom" onclick="app.modals.info.close()"></div><div class="bg-white w-full max-w-lg rounded-xl shadow-2xl p-6 animate-fade-in relative z-10"><h3 id="infoModalTitle" class="text-xl font-bold mb-4">Bilgi</h3><div id="infoModalBody" class="text-gray-600"></div><button onclick="app.modals.info.close()" class="absolute top-4 right-4 text-gray-400 hover:text-brandDark"><i class="fa-solid fa-xmark"></i></button></div></div>
+    
+    <!-- Contact Modal -->
+    <div id="contactModal" class="fixed inset-0 z-[60] hidden flex items-center justify-center"><div class="absolute inset-0 backdrop-blur-custom" onclick="app.modals.contact.close()"></div><div class="bg-white w-full max-w-md rounded-xl shadow-2xl p-6 animate-fade-in relative z-10"><div class="flex justify-between items-center mb-6"><h3 class="text-xl font-bold">Bize Ulaşın</h3><button onclick="app.modals.contact.close()"><i class="fa-solid fa-xmark"></i></button></div><form onsubmit="event.preventDefault(); app.modals.contact.submit();" class="space-y-4"><input type="text" placeholder="Ad Soyad" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-brandOrange" required><textarea rows="4" placeholder="Mesajınız..." class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-brandOrange" required></textarea><button class="w-full bg-brandBlue text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition">Gönder</button></form></div></div>
+
+    <script>
+        // --- DATA ---
+        const products = [
+          // --- TELEFONLAR (ID: 1-20) ---
+          { id: 1, category: "Telefon", brand: "Apple", model: "iPhone 14 Pro", price: 48500, color: "Derin Mor", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop", specs: { batteryHealth: "%98", warranty: "Türkiye Garantili", storage: "128GB" } },
+          { id: 2, category: "Telefon", brand: "Apple", model: "iPhone 14 Pro", price: 44000, color: "Uzay Siyahı", condition: "İyi", image: "https://images.unsplash.com/photo-1678685888221-cda773a3dcdb?w=800&auto=format&fit=crop", specs: { batteryHealth: "%91", warranty: "Garantisi Bitti", storage: "256GB" } },
+          { id: 3, category: "Telefon", brand: "Apple", model: "iPhone 13", price: 32500, color: "Mavi", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1633113093730-47449a1a9c6e?w=800&auto=format&fit=crop", specs: { batteryHealth: "%100", warranty: "Türkiye Garantili", storage: "128GB" } },
+          { id: 4, category: "Telefon", brand: "Apple", model: "iPhone 13", price: 29000, color: "Pembe", condition: "Sağlam", image: "https://images.unsplash.com/photo-1632661674596-df8be070a5c5?w=800&auto=format&fit=crop", specs: { batteryHealth: "%88", warranty: "Garantisi Bitti", storage: "128GB" } },
+          { id: 5, category: "Telefon", brand: "Samsung", model: "Galaxy S23 Ultra", price: 41500, color: "Yeşil", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1678911820864-e2c567c655d7?w=800&auto=format&fit=crop", specs: { batteryHealth: "%100", warranty: "Türkiye Garantili", storage: "256GB" } },
+          { id: 6, category: "Telefon", brand: "Samsung", model: "Galaxy S23 Ultra", price: 37000, color: "Krem", condition: "İyi", image: "https://images.unsplash.com/photo-1682687982134-2c5344039f03?w=800&auto=format&fit=crop", specs: { batteryHealth: "%90", warranty: "İthalatçı Garantili", storage: "512GB" } },
+          { id: 7, category: "Telefon", brand: "Samsung", model: "Galaxy S21 Ultra", price: 21500, color: "Gümüş", condition: "Sağlam", image: "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=800&auto=format&fit=crop", specs: { batteryHealth: "%87", warranty: "Garantisi Bitti", storage: "128GB" } },
+          { id: 8, category: "Telefon", brand: "Xiaomi", model: "Redmi Note 12 Pro", price: 12500, color: "Mavi", condition: "Orta", image: "https://images.unsplash.com/photo-1684347714392-f0490b437e40?w=800&auto=format&fit=crop", specs: { batteryHealth: "%86", warranty: "Garantisi Bitti", storage: "128GB" } },
+          { id: 9, category: "Telefon", brand: "Xiaomi", model: "13 Ultra", price: 34000, color: "Yeşil", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1683464946792-f16c0949755a?w=800&auto=format&fit=crop", specs: { batteryHealth: "%99", warranty: "İthalatçı Garantili", storage: "512GB" } },
+          { id: 10, category: "Telefon", brand: "Apple", model: "iPhone 11", price: 16500, color: "Beyaz", condition: "İyi", image: "https://images.unsplash.com/photo-1570114197364-706597f8c68c?w=800&auto=format&fit=crop", specs: { batteryHealth: "%84", warranty: "Garantisi Bitti", storage: "64GB" } },
+          { id: 11, category: "Telefon", brand: "Samsung", model: "Galaxy A54", price: 14000, color: "Lila", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1679058694034-754602f354f9?w=800&auto=format&fit=crop", specs: { batteryHealth: "%100", warranty: "Türkiye Garantili", storage: "128GB" } },
+          { id: 12, category: "Telefon", brand: "Apple", model: "iPhone 15 Pro", price: 72000, color: "Titanyum", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1696446701796-da61225697cc?w=800&auto=format&fit=crop", specs: { batteryHealth: "%100", warranty: "Türkiye Garantili", storage: "256GB" } },
+          { id: 13, category: "Telefon", brand: "Xiaomi", model: "Poco F5", price: 17500, color: "Siyah", condition: "İyi", image: "https://images.unsplash.com/photo-1688587275913-215711227189?w=800&auto=format&fit=crop", specs: { batteryHealth: "%94", warranty: "Türkiye Garantili", storage: "256GB" } },
+          { id: 14, category: "Telefon", brand: "Apple", model: "iPhone 12", price: 23000, color: "Mor", condition: "Sağlam", image: "https://images.unsplash.com/photo-1611472173366-3c0a8006f062?w=800&auto=format&fit=crop", specs: { batteryHealth: "%82", warranty: "Garantisi Bitti", storage: "64GB" } },
+          { id: 15, category: "Telefon", brand: "Samsung", model: "Galaxy S22", price: 19000, color: "Pembe", condition: "İyi", image: "https://images.unsplash.com/photo-1644155380062-094119335c02?w=800&auto=format&fit=crop", specs: { batteryHealth: "%89", warranty: "Garantisi Bitti", storage: "128GB" } },
+          { id: 16, category: "Telefon", brand: "Xiaomi", model: "Mi 11T", price: 11500, color: "Gri", condition: "Orta", image: "https://images.unsplash.com/photo-1634403665481-74948d815f43?w=800&auto=format&fit=crop", specs: { batteryHealth: "%85", warranty: "Garantisi Bitti", storage: "256GB" } },
+          { id: 17, category: "Telefon", brand: "Apple", model: "iPhone 14", price: 38000, color: "Sarı", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1679509786003-805439273342?w=800&auto=format&fit=crop", specs: { batteryHealth: "%100", warranty: "Türkiye Garantili", storage: "128GB" } },
+          { id: 18, category: "Telefon", brand: "Samsung", model: "Galaxy S23 Ultra", price: 39500, color: "Kırmızı", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1677103214899-539132000349?w=800&auto=format&fit=crop", specs: { batteryHealth: "%99", warranty: "Türkiye Garantili", storage: "1TB" } },
+          { id: 19, category: "Telefon", brand: "Xiaomi", model: "12T Pro", price: 18000, color: "Siyah", condition: "İyi", image: "https://images.unsplash.com/photo-1668533309788-504310770055?w=800&auto=format&fit=crop", specs: { batteryHealth: "%93", warranty: "Türkiye Garantili", storage: "256GB" } },
+          { id: 20, category: "Telefon", brand: "Apple", model: "iPhone 13 Pro", price: 42000, color: "Mavi", condition: "İyi", image: "https://images.unsplash.com/photo-1635863138275-d9b33299680b?w=800&auto=format&fit=crop", specs: { batteryHealth: "%91", warranty: "Garantisi Bitti", storage: "256GB" } },
+          // --- LAPTOPLAR (ID: 21-40) ---
+          { id: 21, category: "Laptop", brand: "Asus", model: "ROG Zephyrus G14", price: 45500, color: "Beyaz", condition: "İyi", image: "https://images.unsplash.com/photo-1636546762728-264416059679?w=800&auto=format&fit=crop", specs: { processor: "Ryzen 9", ram: "16GB", storage: "1TB SSD" } },
+          { id: 22, category: "Laptop", brand: "Apple", model: "MacBook Pro M2", price: 58000, color: "Uzay Grisi", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1661963606774-e43833a6716c?w=800&auto=format&fit=crop", specs: { processor: "Apple M2 Pro", ram: "16GB", storage: "512GB SSD" } },
+          { id: 23, category: "Laptop", brand: "Lenovo", model: "Legion 5 Pro", price: 38500, color: "Gri", condition: "Sağlam", image: "https://images.unsplash.com/photo-1619226367429-20c06390726f?w=800&auto=format&fit=crop", specs: { processor: "Intel i7", ram: "32GB", storage: "1TB SSD" } },
+          { id: 24, category: "Laptop", brand: "Apple", model: "MacBook Air M1", price: 24500, color: "Altın", condition: "İyi", image: "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&auto=format&fit=crop", specs: { processor: "Apple M1", ram: "8GB", storage: "256GB SSD" } },
+          { id: 25, category: "Laptop", brand: "Asus", model: "TUF Gaming F15", price: 22000, color: "Siyah", condition: "Sağlam", image: "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=800&auto=format&fit=crop", specs: { processor: "Intel i5", ram: "16GB", storage: "512GB SSD" } },
+          { id: 26, category: "Laptop", brand: "Lenovo", model: "IdeaPad Gaming 3", price: 19500, color: "Mavi", condition: "İyi", image: "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&auto=format&fit=crop", specs: { processor: "Ryzen 5", ram: "8GB", storage: "512GB SSD" } },
+          { id: 27, category: "Laptop", brand: "Apple", model: "MacBook Pro M1", price: 31000, color: "Gümüş", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1537498425277-c283d32ef9db?w=800&auto=format&fit=crop", specs: { processor: "Apple M1", ram: "16GB", storage: "512GB SSD" } },
+          { id: 28, category: "Laptop", brand: "Asus", model: "Zenbook 14", price: 27500, color: "Lacivert", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1618423771880-26a809703142?w=800&auto=format&fit=crop", specs: { processor: "Intel i7", ram: "16GB", storage: "512GB SSD" } },
+          { id: 29, category: "Laptop", brand: "Lenovo", model: "Yoga Slim 7", price: 23000, color: "Gri", condition: "İyi", image: "https://images.unsplash.com/photo-1602524817129-c244253450c9?w=800&auto=format&fit=crop", specs: { processor: "Intel i5", ram: "8GB", storage: "512GB SSD" } },
+          { id: 30, category: "Laptop", brand: "Asus", model: "ROG Strix SCAR 17", price: 85000, color: "Siyah", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1593642634375-4451d313d671?w=800&auto=format&fit=crop", specs: { processor: "Intel i9", ram: "32GB", storage: "2TB SSD" } },
+          { id: 31, category: "Laptop", brand: "Apple", model: "MacBook Air M2", price: 42000, color: "Gece Yarısı", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1659292299873-9716606b3c21?w=800&auto=format&fit=crop", specs: { processor: "Apple M2", ram: "8GB", storage: "256GB SSD" } },
+          { id: 32, category: "Laptop", brand: "Lenovo", model: "ThinkPad X1 Carbon", price: 49000, color: "Siyah", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1517336714460-4c50d91c03a4?w=800&auto=format&fit=crop", specs: { processor: "Intel i7", ram: "16GB", storage: "1TB SSD" } },
+          { id: 33, category: "Laptop", brand: "Asus", model: "Vivobook 15", price: 13500, color: "Gümüş", condition: "Sağlam", image: "https://images.unsplash.com/photo-1537498425277-c283d32ef9db?w=800&auto=format&fit=crop", specs: { processor: "Intel i3", ram: "8GB", storage: "256GB SSD" } },
+          { id: 34, category: "Laptop", brand: "Lenovo", model: "Legion 7", price: 55000, color: "Gri", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1593642702821-c8da6771f0c6?w=800&auto=format&fit=crop", specs: { processor: "Ryzen 9", ram: "32GB", storage: "1TB SSD" } },
+          { id: 35, category: "Laptop", brand: "Apple", model: "MacBook Pro 14", price: 65000, color: "Gümüş", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1635862688613-863521030017?w=800&auto=format&fit=crop", specs: { processor: "Apple M2 Pro", ram: "16GB", storage: "1TB SSD" } },
+          { id: 36, category: "Laptop", brand: "Asus", model: "ROG Zephyrus Duo", price: 92000, color: "Siyah", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&auto=format&fit=crop", specs: { processor: "Intel i9", ram: "64GB", storage: "4TB SSD" } },
+          { id: 37, category: "Laptop", brand: "Lenovo", model: "IdeaPad 3", price: 11000, color: "Mavi", condition: "Orta", image: "https://images.unsplash.com/photo-1619226367429-20c06390726f?w=800&auto=format&fit=crop", specs: { processor: "Ryzen 3", ram: "8GB", storage: "256GB SSD" } },
+          { id: 38, category: "Laptop", brand: "Apple", model: "MacBook Air M1", price: 21000, color: "Uzay Grisi", condition: "Sağlam", image: "https://images.unsplash.com/photo-1517336714460-4c50d91c03a4?w=800&auto=format&fit=crop", specs: { processor: "Apple M1", ram: "8GB", storage: "256GB SSD" } },
+          { id: 39, category: "Laptop", brand: "Asus", model: "ExpertBook", price: 18500, color: "Siyah", condition: "İyi", image: "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=800&auto=format&fit=crop", specs: { processor: "Intel i5", ram: "16GB", storage: "512GB SSD" } },
+          { id: 40, category: "Laptop", brand: "Lenovo", model: "Legion 5 Pro", price: 42000, color: "Beyaz", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&auto=format&fit=crop", specs: { processor: "Intel i7", ram: "16GB", storage: "1TB SSD" } },
+          // --- KONSOLLAR (ID: 41-60) ---
+          { id: 41, category: "Konsol", brand: "PlayStation", model: "PlayStation 5", price: 19500, color: "Beyaz", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?w=800&auto=format&fit=crop", specs: { version: "CD'li", storage: "825GB" } },
+          { id: 42, category: "Konsol", brand: "Xbox", model: "Series X", price: 17500, color: "Siyah", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1621259182978-fbf93132d53d?w=800&auto=format&fit=crop", specs: { version: "Standard", storage: "1TB" } },
+          { id: 43, category: "Konsol", brand: "Nintendo", model: "Switch OLED", price: 13500, color: "Beyaz", condition: "İyi", image: "https://images.unsplash.com/photo-1578303512322-81e6f132c979?w=800&auto=format&fit=crop", specs: { version: "OLED", storage: "64GB" } },
+          { id: 44, category: "Konsol", brand: "PlayStation", model: "PlayStation 5", price: 17000, color: "Beyaz", condition: "İyi", image: "https://images.unsplash.com/photo-1605812815981-3d0e9b146611?w=800&auto=format&fit=crop", specs: { version: "Digital", storage: "825GB" } },
+          { id: 45, category: "Konsol", brand: "Xbox", model: "Series S", price: 9500, color: "Beyaz", condition: "Sağlam", image: "https://images.unsplash.com/photo-1605901309584-887330086517?w=800&auto=format&fit=crop", specs: { version: "Digital", storage: "512GB" } },
+          { id: 46, category: "Konsol", brand: "Nintendo", model: "Switch Lite", price: 6500, color: "Turkuaz", condition: "İyi", image: "https://images.unsplash.com/photo-1618488719871-99611318610d?w=800&auto=format&fit=crop", specs: { version: "Lite", storage: "32GB" } },
+          { id: 47, category: "Konsol", brand: "PlayStation", model: "PlayStation 4 Pro", price: 8500, color: "Siyah", condition: "Sağlam", image: "https://images.unsplash.com/photo-1560130958-297645476c0e?w=800&auto=format&fit=crop", specs: { version: "Pro", storage: "1TB" } },
+          { id: 48, category: "Konsol", brand: "Xbox", model: "One X", price: 7000, color: "Siyah", condition: "Orta", image: "https://images.unsplash.com/photo-1542744094-24638eff58bb?w=800&auto=format&fit=crop", specs: { version: "One X", storage: "1TB" } },
+          { id: 49, category: "Konsol", brand: "Nintendo", model: "Switch OLED", price: 14500, color: "Kırmızı/Mavi", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1646663455584-000000000000?w=800&auto=format&fit=crop", specs: { version: "OLED", storage: "64GB" } },
+          { id: 50, category: "Konsol", brand: "PlayStation", model: "PS5 Slim", price: 21000, color: "Beyaz", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1622297846017-432751882034?w=800&auto=format&fit=crop", specs: { version: "Slim CD'li", storage: "1TB" } },
+          { id: 51, category: "Konsol", brand: "Xbox", model: "Series X", price: 16000, color: "Siyah", condition: "İyi", image: "https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?w=800&auto=format&fit=crop", specs: { version: "Standard", storage: "1TB" } },
+          { id: 52, category: "Konsol", brand: "PlayStation", model: "PlayStation 5", price: 18500, color: "Özel", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1622297845934-411111111111?w=800&auto=format&fit=crop", specs: { version: "CD'li", storage: "825GB" } },
+          { id: 53, category: "Konsol", brand: "Nintendo", model: "Switch V2", price: 9000, color: "Gri", condition: "Sağlam", image: "https://images.unsplash.com/photo-1612036645071-691111111111?w=800&auto=format&fit=crop", specs: { version: "V2", storage: "32GB" } },
+          { id: 54, category: "Konsol", brand: "Xbox", model: "Series S", price: 10500, color: "Siyah", condition: "Mükemmel", image: "https://images.unsplash.com/photo-1621259182978-fbf93132d53d?w=800&auto=format&fit=crop", specs: { version: "Black", storage: "1TB" } },
+          { id: 55, category: "Konsol", brand: "PlayStation", model: "PlayStation 4", price: 5500, color: "Beyaz", condition: "Orta", image: "https://images.unsplash.com/photo-1486401899868-0e435ed85128?w=800&auto=format&fit=crop", specs: { version: "Slim", storage: "500GB" } },
+          { id: 56, category: "Konsol", brand: "Xbox", model: "Series X", price: 15500, color: "Siyah", condition: "İyi", image: "https://images.unsplash.com/photo-1621259182978-fbf93132d53d?w=800&auto=format&fit=crop", specs: { version: "Standard", storage: "1TB" } },
+          { id: 57, category: "Konsol", brand: "Nintendo", model: "Switch Lite", price: 5000, color: "Sarı", condition: "Orta", image: "https://images.unsplash.com/photo-1578303512322-81e6f132c979?w=800&auto=format&fit=crop", specs: { version: "Lite", storage: "32GB" } },
+          { id: 58, category: "Konsol", brand: "PlayStation", model: "PS5 Digital", price: 15500, color: "Siyah Kaplama", condition: "Sağlam", image: "https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?w=800&auto=format&fit=crop", specs: { version: "Digital", storage: "825GB" } },
+          { id: 59, category: "Konsol", brand: "Xbox", model: "Series S", price: 8000, color: "Beyaz", condition: "İyi", image: "https://images.unsplash.com/photo-1621259182978-fbf93132d53d?w=800&auto=format&fit=crop", specs: { version: "Digital", storage: "512GB" } },
+          { id: 60, category: "Konsol", brand: "Nintendo", model: "Switch OLED", price: 12000, color: "Beyaz", condition: "Sağlam", image: "https://images.unsplash.com/photo-1578303512322-81e6f132c979?w=800&auto=format&fit=crop", specs: { version: "OLED", storage: "64GB" } }
+        ];
+
+        const categoryFilters = {
+            'Telefon': {
+                'storage': { label: 'Depolama', type: 'checkbox', options: ['64GB', '128GB', '256GB', '512GB', '1TB'] },
+                'warranty': { label: 'Garanti', type: 'checkbox', options: ['Türkiye Garantili', 'İthalatçı Garantili', 'Garantisi Bitti'] }
+            },
+            'Laptop': {
+                'ram': { label: 'RAM', type: 'checkbox', options: ['8GB', '16GB', '32GB', '64GB'] },
+                'processor': { label: 'İşlemci', type: 'checkbox', options: ['Apple M1', 'Apple M2', 'Intel i5', 'Intel i7', 'Intel i9', 'Ryzen 5', 'Ryzen 9'] },
+                'gpu': { label: 'Ekran Kartı', type: 'checkbox', options: ['Onboard', 'RTX 3050', 'RTX 3060', 'RTX 3070', 'RTX 4090'] }
+            },
+            'Konsol': {
+                'version': { label: 'Sürüm', type: 'checkbox', options: ['CD\'li', 'Digital', 'OLED', 'Slim', 'Pro', 'Handheld'] },
+                'controllerCount': { label: 'Kol Sayısı', type: 'checkbox', options: ['1 Kol', '2 Kol'] }
+            }
+        };
+
+        const tradeInData = {
+            categories: {
+                'Telefon': ['Apple', 'Samsung', 'Xiaomi'],
+                'Laptop': ['Apple', 'Asus', 'Lenovo'],
+                'Konsol': ['PlayStation', 'Xbox', 'Nintendo']
+            },
+            models: {
+                'Apple': ['iPhone 11', 'iPhone 12', 'iPhone 13', 'iPhone 14', 'iPhone 15', 'MacBook Air M1', 'MacBook Pro M2'],
+                'Samsung': ['Galaxy S21', 'Galaxy S22', 'Galaxy S23', 'Galaxy S24', 'Galaxy A54'],
+                'Xiaomi': ['Redmi Note 12', '13 Pro', 'Poco F5'],
+                'Asus': ['ROG Zephyrus', 'TUF Gaming', 'Zenbook'],
+                'Lenovo': ['Legion 5', 'ThinkPad', 'IdeaPad'],
+                'PlayStation': ['PS5', 'PS4 Pro', 'PS4 Slim'],
+                'Xbox': ['Series X', 'Series S', 'One X'],
+                'Nintendo': ['Switch OLED', 'Switch V2', 'Switch Lite']
+            },
+            questions: {
+                'Telefon': [
+                    { id: 'screen', label: 'Ekran Durumu', options: ['Kırık Yok', 'Kılcal Çizik', 'Çatlak/Kırık'] },
+                    { id: 'bio', label: 'Biyometrik (FaceID/TouchID)', options: ['Çalışıyor', 'Çalışmıyor'] },
+                    { id: 'cam', label: 'Kamera', options: ['Sorunsuz', 'Leke var/Odaklamıyor'] },
+                    { id: 'box', label: 'Kutu/Fatura', options: ['Tam', 'Eksik'] }
+                ],
+                'Laptop': [
+                    { id: 'screen', label: 'Ekran', options: ['Ölü Piksel Yok', 'Işık Sızması/Leke Var', 'Kırık'] },
+                    { id: 'key', label: 'Klavye', options: ['Tüm Tuşlar Çalışıyor', 'Bazıları Bozuk'] },
+                    { id: 'cosmetic', label: 'Kozmetik', options: ['Vuruk/Ezik Yok', 'Köşelerde Darbe Var'] },
+                    { id: 'adapter', label: 'Şarj Aleti', options: ['Orijinal Mevcut', 'Yok/Yan Sanayi'] }
+                ],
+                'Konsol': [
+                    { id: 'ctrl', label: 'Kol Durumu', options: ['Drift Yok (Sorunsuz)', 'Analog Sorunlu', 'Kol Yok'] },
+                    { id: 'ban', label: 'Ban Durumu', options: ['Cihaz Banlı Değil', 'Online Banlı'] },
+                    { id: 'cable', label: 'Kablolar', options: ['HDMI ve Güç Kablosu Tam', 'Eksik'] }
+                ]
+            }
+        };
+
+        const state = {
+            view: 'home', 
+            cart: [],
+            wishlist: [],
+            compare: [],
+            filters: { category: '', brand: [], condition: [], specs: {}, battery: [], color: [] },
+            reviews: JSON.parse(localStorage.getItem('aldim_reviews')) || {},
+            searchQuery: ''
+        };
+
+        const app = {
+            init: () => {
+                app.setupSearch();
+                app.updateBadges();
+                app.handleRouting(); 
+                window.onpopstate = () => app.handleRouting(); 
+            },
+
+            handleRouting: () => {
+                const params = new URLSearchParams(window.location.search);
+                if (params.has('product')) {
+                    const id = parseInt(params.get('product'));
+                    if(id) app.router('detail', {id}, false);
+                } else if (params.has('category')) {
+                    const cat = params.get('category');
+                    app.router('listing', {category: cat}, false);
+                } else if (params.get('view') === 'cart') {
+                    app.router('cart', {}, false);
+                } else if (params.get('view') === 'favorites') {
+                    app.router('favorites', {}, false);
+                } else {
+                    app.router('home', {}, false);
+                }
+            },
+
+            // SAFE ROUTER WITH TRY-CATCH FOR URL UPDATES
+            router: (viewName, params = {}, updateHistory = true) => {
+                state.view = viewName;
+                window.scrollTo(0,0);
+                const container = document.getElementById('app-container');
+                
+                // URL Management (Wrapped in Try-Catch to silence Sandbox errors)
+                if (updateHistory) {
+                    try {
+                        let newUrl = window.location.pathname;
+                        if (viewName === 'home') {
+                            newUrl = window.location.pathname;
+                        } else if (viewName === 'listing' && params.category) {
+                            newUrl = `?category=${encodeURIComponent(params.category)}`;
+                        } else if (viewName === 'detail' && params.id) {
+                            newUrl = `?product=${params.id}`;
+                        } else if (viewName === 'cart') {
+                             newUrl = `?view=cart`;
+                        } else if (viewName === 'favorites') {
+                             newUrl = `?view=favorites`;
+                        }
+                        window.history.pushState({}, '', newUrl);
+                    } catch (e) {
+                        // Sandbox environment restriction: URL update skipped silently
+                    }
+                }
+
+                if (viewName === 'home') container.innerHTML = app.views.home();
+                else if (viewName === 'listing') {
+                    container.innerHTML = app.views.listing(params.category || 'Tüm Ürünler');
+                    app.logic.listing.init(params.category || '');
+                } else if (viewName === 'detail') {
+                    const product = products.find(p => p.id === parseInt(params.id));
+                    container.innerHTML = app.views.detail(product);
+                    app.logic.detail.init(product);
+                } else if (viewName === 'cart') container.innerHTML = app.views.cart();
+                else if (viewName === 'favorites') container.innerHTML = app.views.favorites();
+                else if (viewName === 'checkout') {
+                    container.innerHTML = app.views.checkout();
+                    app.logic.checkout.init();
+                }
+            },
+
+            views: {
+                home: () => `
+                    ${app.helpers.renderFeaturedSection()}
+                    <section class="bg-gradient-to-r from-blue-900 to-brandBlue text-white py-16">
+                        <div class="container mx-auto px-4 flex flex-col md:flex-row items-center gap-12">
+                            <div class="md:w-1/2 space-y-6 animate-fade-in">
+                                <h1 class="text-4xl md:text-6xl font-bold leading-tight">Teknolojini <br><span class="text-brandOrange">Yenileme Vakti</span></h1>
+                                <p class="text-xl text-blue-100">Eskiyi değerinde sat, yenisini garantili ve güvenle al.</p>
+                                <div class="flex gap-4">
+                                    <button onclick="app.logic.filterByCategory('Telefon')" class="bg-white text-brandBlue px-8 py-3 rounded-full font-bold shadow-lg hover:shadow-glow transition">Alışverişe Başla</button>
+                                    <button onclick="app.modals.tradeIn.open()" class="border-2 border-white text-white px-8 py-3 rounded-full font-bold hover:bg-white hover:text-brandBlue transition">Teklif Al</button>
+                                </div>
+                            </div>
+                            <div class="md:w-1/2 flex justify-center animate-fade-in">
+                                <img src="https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" onerror="this.onerror=null;this.src='https://placehold.co/600x400/eee/999?text=Gorsel+Yok'" class="rounded-2xl shadow-2xl rotate-3 hover:rotate-0 transition duration-500 max-w-full h-auto" alt="Tech Banner">
+                            </div>
+                        </div>
+                    </section>
+                    <section class="container mx-auto px-4 -mt-10 relative z-10">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            ${app.components.categoryCard('Telefon', 'TEL', 'fa-mobile-screen', 'from-blue-500 to-blue-700')}
+                            ${app.components.categoryCard('Laptop', 'PC', 'fa-laptop', 'from-purple-500 to-purple-700')}
+                            ${app.components.categoryCard('Konsol', 'KONSOL', 'fa-gamepad', 'from-indigo-500 to-indigo-700')}
+                        </div>
+                    </section>
+                    <div class="space-y-16 py-16">
+                        ${app.components.productShowcase('Telefon Fırsatları', 'Telefon')}
+                        <div class="container mx-auto px-4">
+                            <div class="bg-gradient-to-r from-orange-500 to-red-600 rounded-2xl p-8 md:p-12 text-white flex flex-col md:flex-row items-center justify-between shadow-2xl relative overflow-hidden">
+                                <div class="relative z-10">
+                                    <h2 class="text-3xl font-bold mb-4">Cihazını Nakite Çevir!</h2>
+                                    <p class="mb-6 opacity-90 max-w-xl">Eski cihazını değerinde satmak ister misin? Hemen teklif al, kuryemiz kapına gelsin.</p>
+                                    <button onclick="app.modals.tradeIn.open()" class="bg-white text-orange-600 px-8 py-3 rounded-full font-bold hover:shadow-lg transition">Hemen Teklif Al</button>
+                                </div>
+                                <i class="fa-solid fa-money-bill-transfer text-[150px] opacity-20 absolute right-0 md:right-20 top-1/2 transform -translate-y-1/2 rotate-12"></i>
+                            </div>
+                        </div>
+                        ${app.components.productShowcase('Laptop Fırsatları', 'Laptop')}
+                        ${app.components.productShowcase('Konsol Fırsatları', 'Konsol')}
+                    </div>
+                `,
+                listing: (category) => `
+                    <div class="container mx-auto px-4 py-8">
+                        <div class="text-sm text-gray-500 mb-6">
+                            <span class="cursor-pointer hover:text-brandBlue" onclick="app.logic.resetApp()">Ana Sayfa</span> > 
+                            <span class="font-semibold text-brandDark">${category}</span>
+                        </div>
+                        <div class="flex flex-col md:flex-row gap-8">
+                            <aside class="w-full md:w-1/4 space-y-6">
+                                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 sticky top-24">
+                                    <div class="flex justify-between items-center mb-4 border-b pb-2">
+                                        <h3 class="font-bold text-lg">Filtreler</h3>
+                                        <button onclick="app.logic.listing.clearFilters()" class="text-xs text-red-500 hover:underline">Temizle</button>
+                                    </div>
+                                    <div id="dynamicFilters" class="space-y-6"></div>
+                                    <button onclick="app.logic.listing.applyFilters()" class="w-full bg-brandBlue text-white py-3 rounded-lg font-bold mt-6 hover:bg-blue-700 transition shadow-md">Sonuçları Göster</button>
+                                </div>
+                            </aside>
+                            <div class="w-full md:w-3/4">
+                                <div class="flex flex-col sm:flex-row justify-between items-center mb-6 bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                                    <span id="resultCount" class="text-sm text-gray-600 font-medium mb-2 sm:mb-0">Yükleniyor...</span>
+                                    <select onchange="app.logic.listing.sortProducts(this.value)" class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:border-brandOrange focus:ring-1 focus:ring-brandOrange outline-none">
+                                        <option value="recommended">Önerilen Sıralama</option>
+                                        <option value="price-asc">En Düşük Fiyat</option>
+                                        <option value="price-desc">En Yüksek Fiyat</option>
+                                    </select>
+                                </div>
+                                <div id="listingGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                                <div id="emptyState" class="hidden text-center py-20">
+                                    <i class="fa-regular fa-face-frown text-4xl text-gray-300 mb-4"></i>
+                                    <p class="text-gray-500">Aradığınız kriterlere uygun ürün bulunamadı.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                detail: (product) => {
+                    if(!product) return `<div class="p-20 text-center">Ürün bulunamadı</div>`;
+                    const reviews = state.reviews[product.id] || [];
+                    const avgRating = reviews.length ? (reviews.reduce((a,b)=>a+b.rating,0)/reviews.length).toFixed(1) : 0;
+                    
+                    const marketPrice = Math.floor(product.price * 1.35);
+                    const saving = marketPrice - product.price;
+                    const desc = app.helpers.generateProductDescription(product);
+
+                    return `
+                    <div class="container mx-auto px-4 py-8">
+                        <button onclick="app.logic.filterByCategory('${product.category}')" class="mb-6 text-gray-500 hover:text-brandBlue transition flex items-center gap-2"><i class="fa-solid fa-arrow-left"></i> Geri Dön</button>
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="flex flex-col md:flex-row">
+                                <!-- Gallery Section -->
+                                <div class="w-full md:w-1/2 p-8 bg-gray-50 relative group">
+                                    <div class="overflow-hidden relative rounded-xl h-[400px] flex items-center justify-center bg-white">
+                                        <div id="galleryTrack" class="flex transition-transform duration-500 h-full w-full">
+                                            <div class="min-w-full h-full flex items-center justify-center p-4"><img src="${product.image}" onerror="this.onerror=null;this.src='https://placehold.co/600x400/eee/999?text=Gorsel+Yok'" class="max-h-full max-w-full object-contain"></div>
+                                            <div class="min-w-full h-full flex items-center justify-center p-4"><img src="${product.image}" onerror="this.onerror=null;this.src='https://placehold.co/600x400/eee/999?text=Gorsel+Yok'" class="max-h-full max-w-full object-contain scale-110"></div>
+                                            <div class="min-w-full h-full flex items-center justify-center p-4"><img src="${product.image}" onerror="this.onerror=null;this.src='https://placehold.co/600x400/eee/999?text=Gorsel+Yok'" class="max-h-full max-w-full object-contain -scale-x-100"></div>
+                                        </div>
+                                    </div>
+                                    <button onclick="app.logic.detail.moveSlide(-1)" class="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/80 p-3 rounded-full shadow-lg hover:bg-white transition"><i class="fa-solid fa-chevron-left"></i></button>
+                                    <button onclick="app.logic.detail.moveSlide(1)" class="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/80 p-3 rounded-full shadow-lg hover:bg-white transition"><i class="fa-solid fa-chevron-right"></i></button>
+                                    <div class="flex justify-center gap-2 mt-4" id="galleryDots">
+                                        <div class="w-2 h-2 rounded-full bg-brandBlue"></div>
+                                        <div class="w-2 h-2 rounded-full bg-gray-300"></div>
+                                        <div class="w-2 h-2 rounded-full bg-gray-300"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Info Section -->
+                                <div class="w-full md:w-1/2 p-8 md:p-12 bg-white">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <span class="text-xs font-bold px-2 py-1 rounded mb-2 inline-block ${app.helpers.getConditionColor(product.condition)} bg-opacity-10">${product.condition}</span>
+                                            <h1 class="text-3xl font-bold text-brandDark mb-2 leading-tight">${product.brand} ${product.model}</h1>
+                                            <div class="flex items-center text-yellow-400 text-sm mb-4">${app.helpers.renderStars(avgRating)} <span class="text-gray-400 ml-2">(${reviews.length} Değerlendirme)</span></div>
+                                        </div>
+                                        <button onclick="app.logic.toggleFav(${product.id})" class="text-3xl hover:scale-110 transition"><i class="${app.logic.isFav(product.id) ? 'fa-solid text-red-500' : 'fa-regular text-gray-300'} fa-heart"></i></button>
+                                    </div>
+                                    
+                                    <div class="mb-6 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                                        <span class="text-sm text-gray-400 line-through">Piyasa Fiyatı: ${marketPrice.toLocaleString('tr-TR')} TL</span>
+                                        <div class="text-4xl font-bold text-brandOrange">${product.price.toLocaleString('tr-TR')} TL</div>
+                                        <div class="mt-2 bg-green-100 text-green-700 px-3 py-2 rounded-lg text-sm font-bold inline-block">
+                                            🎉 Bu ürünü alarak tam ${saving.toLocaleString('tr-TR')} TL kâr edeceksiniz!
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-4 mb-8 text-sm">
+                                        ${Object.entries(product.specs).map(([key, val]) => `<div class="bg-white p-3 rounded-lg border border-gray-100 shadow-sm"><span class="block text-gray-500 text-xs capitalize mb-1">${key.replace(/([A-Z])/g, ' $1')}</span><span class="font-medium text-brandDark truncate block" title="${val}">${val}</span></div>`).join('')}
+                                    </div>
+
+                                    <div class="mb-8">
+                                        <h4 class="font-bold mb-2">Ürün Hakkında</h4>
+                                        <p class="text-gray-600 text-sm leading-relaxed">${desc}</p>
+                                    </div>
+
+                                    <div class="flex gap-4">
+                                        <button onclick="app.logic.addToCart(${product.id})" class="flex-1 bg-brandOrange text-white py-4 rounded-xl font-bold hover:bg-orange-600 transition shadow-lg shadow-orange-200 flex items-center justify-center gap-2"><i class="fa-solid fa-cart-plus"></i> Sepete Ekle</button>
+                                        <button onclick="app.logic.toggleCompare(${product.id})" class="px-6 border border-gray-300 rounded-xl hover:bg-gray-50 text-brandDark transition" title="Karşılaştır"><i class="fa-solid fa-scale-balanced text-xl"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                             
+                             <div class="p-8 border-t border-gray-100 bg-gray-50">
+                                <h3 class="font-bold text-lg mb-4">Kullanıcı Yorumları</h3>
+                                <div class="space-y-4 mb-6">${reviews.length ? reviews.map(r => `<div class="bg-white p-4 rounded-lg border border-gray-100 shadow-sm"><div class="flex justify-between mb-1"><span class="font-bold text-brandDark">${r.name}</span><span class="text-xs text-gray-400">${r.date}</span></div><div class="text-yellow-400 text-xs mb-2">${app.helpers.renderStars(r.rating)}</div><p class="text-gray-600 text-sm">${r.text}</p></div>`).join('') : '<p class="text-gray-500 italic">Henüz yorum yapılmamış. İlk yorumu sen yap!</p>'}</div>
+                                <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
+                                    <h4 class="font-bold text-sm mb-3">Yorum Yap</h4>
+                                    <div class="flex gap-2 mb-3 cursor-pointer text-gray-300 hover:text-yellow-400 text-xl transition" id="starInput">
+                                        <i class="fa-solid fa-star" onclick="app.logic.detail.setRating(1)"></i><i class="fa-solid fa-star" onclick="app.logic.detail.setRating(2)"></i><i class="fa-solid fa-star" onclick="app.logic.detail.setRating(3)"></i><i class="fa-solid fa-star" onclick="app.logic.detail.setRating(4)"></i><i class="fa-solid fa-star" onclick="app.logic.detail.setRating(5)"></i>
+                                    </div>
+                                    <textarea id="reviewText" class="w-full p-3 rounded-lg border border-gray-200 focus:border-brandOrange focus:ring-1 focus:ring-brandOrange outline-none mb-3 text-sm" placeholder="Ürün hakkında düşüncelerin..."></textarea>
+                                    <button onclick="app.logic.detail.submitReview(${product.id})" class="bg-brandDark text-white px-6 py-2 rounded-lg text-sm font-bold hover:bg-blue-900 transition">Gönder</button>
+                                </div>
+                             </div>
+                        </div>
+                    </div>
+                `},
+                cart: () => {
+                   const cartItems = state.cart.map(id => products.find(p => p.id === id));
+                   const total = cartItems.reduce((sum, item) => sum + item.price, 0);
+                   return `<div class="container mx-auto px-4 py-8"><h1 class="text-2xl font-bold mb-6">Sepet (${cartItems.length})</h1>${cartItems.length===0 ? '<div class="text-center py-20 bg-white rounded-2xl border border-gray-100"><i class="fa-solid fa-cart-arrow-down text-4xl text-gray-300 mb-4"></i><p class="text-gray-500 mb-4">Sepetin şu an boş.</p><button onclick="app.logic.resetApp()" class="text-brandOrange font-bold hover:underline">Alışverişe Başla</button></div>' : `<div class="flex flex-col lg:flex-row gap-8"><div class="flex-1 space-y-4">${cartItems.map(item => `<div class="bg-white p-4 rounded-xl border border-gray-100 flex items-center gap-4 shadow-sm"><div class="w-20 h-20 bg-gray-50 rounded-lg flex items-center justify-center shrink-0 p-2"><img src="${item.image}" onerror="this.onerror=null;this.src='https://placehold.co/600x400/eee/999?text=Gorsel+Yok'" class="max-h-full max-w-full object-contain"></div><div class="flex-1"><h3 class="font-bold text-brandDark">${item.brand} ${item.model}</h3><div class="text-xs text-gray-500 mb-1">${item.condition}</div><span class="text-lg font-bold text-brandOrange">${item.price.toLocaleString('tr-TR')} TL</span></div><button onclick="app.logic.removeFromCart(${item.id})" class="p-2 hover:bg-red-50 rounded-full transition"><i class="fa-solid fa-trash text-gray-400 hover:text-red-500"></i></button></div>`).join('')}</div><div class="w-full lg:w-96"><div class="bg-white p-6 rounded-xl border border-gray-100 sticky top-24 shadow-sm"><div class="flex justify-between font-bold text-xl mb-6 text-brandDark"><span>Toplam</span><span>${total.toLocaleString('tr-TR')} TL</span></div><button onclick="app.router('checkout')" class="w-full bg-brandOrange text-white py-3 rounded-lg font-bold hover:bg-orange-600 transition shadow-lg">Ödemeye Geç</button></div></div></div>`}</div>`;
+                },
+                favorites: () => {
+                    const favItems = state.wishlist.map(id => products.find(p => p.id === id));
+                    return `<div class="container mx-auto px-4 py-8"><h1 class="text-2xl font-bold mb-6">Favoriler</h1><div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">${favItems.length === 0 ? '<div class="col-span-full text-center py-20 text-gray-500">Henüz favori ürünün yok.</div>' : favItems.map(p => app.components.productCard(p, true)).join('')}</div></div>`;
+                },
+                checkout: () => `<div class="container mx-auto px-4 py-8 max-w-3xl"><div id="checkout-step-1" class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 animate-fade-in"><h2 class="text-xl font-bold mb-6 flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-brandBlue text-white flex items-center justify-center text-sm">1</div> Teslimat Adresi</h2><form onsubmit="event.preventDefault(); document.getElementById('checkout-step-1').classList.add('hidden'); document.getElementById('checkout-step-2').classList.remove('hidden');" class="space-y-4"><div class="grid grid-cols-2 gap-4"><input type="text" placeholder="Ad" class="w-full p-3 border rounded-lg focus:border-brandOrange outline-none" required><input type="text" placeholder="Soyad" class="w-full p-3 border rounded-lg focus:border-brandOrange outline-none" required></div><input type="text" placeholder="Telefon" class="w-full p-3 border rounded-lg focus:border-brandOrange outline-none" required><textarea placeholder="Açık Adres" rows="3" class="w-full p-3 border rounded-lg focus:border-brandOrange outline-none" required></textarea><button class="w-full bg-brandBlue text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition mt-4">Devam Et</button></form></div><div id="checkout-step-2" class="hidden bg-white p-8 rounded-2xl shadow-sm border border-gray-100 animate-fade-in"><h2 class="text-xl font-bold mb-6 flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-brandBlue text-white flex items-center justify-center text-sm">2</div> Ödeme Bilgileri</h2><form onsubmit="event.preventDefault(); document.getElementById('checkout-step-2').classList.add('hidden'); document.getElementById('checkout-success').classList.remove('hidden'); state.cart=[]; app.updateBadges();"><div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200"><div class="flex items-center gap-2 mb-4"><i class="fa-brands fa-cc-visa text-3xl text-blue-800"></i><i class="fa-brands fa-cc-mastercard text-3xl text-red-600"></i></div><input type="text" placeholder="Kart Numarası" class="w-full p-3 border rounded-lg mb-4" maxlength="19" required><div class="grid grid-cols-2 gap-4"><input type="text" placeholder="AA/YY" class="w-full p-3 border rounded-lg" maxlength="5" required><input type="text" placeholder="CVV" class="w-full p-3 border rounded-lg" maxlength="3" required></div></div><button class="w-full bg-brandOrange text-white py-3 rounded-lg font-bold hover:bg-orange-600 transition shadow-lg">Siparişi Tamamla</button></form></div><div id="checkout-success" class="hidden text-center py-20 bg-white rounded-2xl shadow-sm border border-gray-100 animate-fade-in"><div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6"><i class="fa-solid fa-check text-4xl text-green-500"></i></div><h2 class="text-2xl font-bold mb-2">Siparişiniz Alındı!</h2><p class="text-gray-500 mb-8">Sipariş numaranız: #${Math.floor(Math.random()*100000)}</p><button onclick="app.logic.resetApp()" class="bg-brandBlue text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-700 transition">Alışverişe Devam Et</button></div></div>`
+            },
+
+            components: {
+                categoryCard: (title, subtitle, icon, gradient) => `
+                    <div onclick="app.logic.filterByCategory('${title}')" class="bg-gradient-to-br ${gradient} text-white p-6 rounded-2xl shadow-lg cursor-pointer transform hover:-translate-y-2 transition duration-300 flex justify-between items-center group relative overflow-hidden">
+                        <div class="relative z-10">
+                            <span class="text-xs font-bold opacity-70 tracking-widest uppercase">${subtitle}</span>
+                            <h3 class="text-2xl font-bold mt-1">${title}</h3>
+                        </div>
+                        <div class="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center group-hover:rotate-12 transition relative z-10 backdrop-blur-sm">
+                            <i class="fa-solid ${icon} text-2xl"></i>
+                        </div>
+                        <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition duration-700"></div>
+                    </div>
+                `,
+                productShowcase: (title, category) => {
+                    const items = products.filter(p => p.category === category).slice(0, 4);
+                    return `<div class="container mx-auto px-4"><div class="flex justify-between items-end mb-6"><h2 class="text-2xl font-bold text-brandDark border-l-4 border-brandOrange pl-3">${title}</h2><button onclick="app.logic.filterByCategory('${category}')" class="text-brandBlue text-sm font-semibold hover:underline flex items-center gap-1">Tümünü Gör <i class="fa-solid fa-arrow-right text-xs"></i></button></div><div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">${items.map(p => app.components.productCard(p)).join('')}</div></div>`;
+                },
+                productCard: (product, isWishlist = false) => `
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl hover:border-brandOrange transition duration-300 group flex flex-col h-full relative">
+                        <button onclick="app.logic.toggleFav(${product.id})" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white shadow-md flex items-center justify-center text-gray-400 hover:text-red-500 hover:scale-110 transition"><i class="${app.logic.isFav(product.id) ? 'fa-solid text-red-500' : 'fa-regular'} fa-heart animate-bounce-click"></i></button>
+                        
+                        <!-- Fixed Height Image Container with Object Contain -->
+                        <div class="h-56 bg-white p-6 flex items-center justify-center relative overflow-hidden cursor-pointer" onclick="app.router('detail', {id: ${product.id}})">
+                            <img src="${product.image}" onerror="this.onerror=null;this.src='https://placehold.co/600x400/eee/999?text=Gorsel+Yok'" class="max-h-full max-w-full object-contain transform group-hover:scale-110 transition duration-500">
+                        </div>
+                        
+                        <div class="p-4 flex flex-col flex-grow bg-white relative">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-[10px] font-bold uppercase tracking-wider ${app.helpers.getConditionColor(product.condition)} bg-opacity-10 px-2 py-1 rounded border border-opacity-20">${product.condition}</span>
+                                <span class="text-xs text-gray-400 font-medium bg-gray-50 px-2 py-0.5 rounded">${product.category === 'Telefon' ? product.specs.storage : (product.specs.ram || '')}</span>
+                            </div>
+                            <h3 class="font-bold text-brandDark mb-1 truncate text-lg cursor-pointer hover:text-brandBlue transition" onclick="app.router('detail', {id: ${product.id}})">${product.brand} ${product.model}</h3>
+                            <div class="mt-auto pt-3 flex items-center justify-between">
+                                <span class="text-lg font-bold text-brandOrange">${product.price.toLocaleString('tr-TR')} TL</span>
+                            </div>
+                            <div class="mt-4 flex gap-2">
+                                <button onclick="app.logic.toggleCompare(${product.id})" class="p-2.5 text-gray-500 hover:text-brandBlue bg-gray-50 rounded-lg border hover:bg-blue-50 transition" title="Karşılaştır"><i class="fa-solid ${app.logic.isCompare(product.id) ? 'fa-check text-green-500' : 'fa-scale-balanced'}"></i></button>
+                                <button onclick="app.router('detail', {id: ${product.id}})" class="flex-1 bg-brandDark text-white py-2 rounded-lg text-sm font-medium hover:bg-brandBlue transition">İncele</button>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+
+            logic: {
+                resetApp: () => {
+                    state.filters = { category: '', brand: [], condition: [], specs: {}, battery: [], color: [] };
+                    state.searchQuery = '';
+                    const searchInput = document.getElementById('globalSearch');
+                    if(searchInput) searchInput.value = '';
+                    app.router('home');
+                },
+                filterByCategory: (category) => {
+                    state.filters = { category: category, brand: [], condition: [], specs: {}, battery: [], color: [] };
+                    state.searchQuery = '';
+                    const searchInput = document.getElementById('globalSearch');
+                    if(searchInput) searchInput.value = '';
+                    app.router('listing', { category });
+                },
+                toggleFav: (id) => {
+                    const idx = state.wishlist.indexOf(id);
+                    if (idx > -1) { state.wishlist.splice(idx, 1); app.showToast('Favorilerden çıkarıldı', 'info'); } 
+                    else { state.wishlist.push(id); app.showToast('Favorilere eklendi', 'success'); }
+                    app.updateBadges();
+                    if(state.view === 'favorites') app.router('favorites');
+                    else { 
+                         // Update buttons across the UI
+                         const btns = document.querySelectorAll(`button[onclick="app.logic.toggleFav(${id})"] i`);
+                         btns.forEach(btn => btn.className = state.wishlist.includes(id) ? 'fa-solid text-red-500 fa-heart animate-bounce-click' : 'fa-regular fa-heart');
+                    }
+                },
+                isFav: (id) => state.wishlist.includes(id),
+                toggleCompare: (id) => {
+                    const idx = state.compare.indexOf(id);
+                    if (idx > -1) state.compare.splice(idx, 1);
+                    else { if(state.compare.length >= 3) return app.showToast('En fazla 3 ürün karşılaştırılabilir', 'error'); state.compare.push(id); app.showToast('Karşılaştırma listesine eklendi', 'success'); }
+                    app.updateBadges();
+                    const btns = document.querySelectorAll(`button[onclick="app.logic.toggleCompare(${id})"] i`);
+                    btns.forEach(icon => icon.className = idx > -1 ? 'fa-solid fa-scale-balanced' : 'fa-solid fa-check text-green-500');
+                },
+                isCompare: (id) => state.compare.includes(id),
+                addToCart: (id) => { if(!state.cart.includes(id)) { state.cart.push(id); app.showToast('Sepete eklendi', 'success'); app.updateBadges(); } else app.showToast('Bu ürün zaten sepetinizde', 'info'); },
+                removeFromCart: (id) => { state.cart = state.cart.filter(pid => pid !== id); app.router('cart'); app.updateBadges(); },
+                
+                listing: {
+                    activeCategory: '',
+                    filtered: [],
+                    init: (category) => {
+                        app.logic.listing.activeCategory = category;
+                        state.filters = { category, brand: [], condition: [], specs: {}, battery: [], color: [] };
+                        state.searchQuery = ''; 
+                        app.logic.listing.renderFilters();
+                        app.logic.listing.applyFilters();
+                    },
+                    renderFilters: () => {
+                        const category = app.logic.listing.activeCategory;
+                        let items = products;
+                        if(category) items = products.filter(p => p.category === category);
+                        
+                        const brands = [...new Set(items.map(p => p.brand))];
+                        const conditions = [...new Set(items.map(p => p.condition))];
+                        
+                        let html = `<div class="mb-4"><h4 class="font-bold text-sm mb-2 text-brandDark">Marka</h4><div class="space-y-1">${brands.map(b => `<label class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded"><input type="checkbox" value="${b}" onchange="app.logic.listing.updateFilter('brand', this.value, this.checked)" class="mr-2 text-brandOrange focus:ring-brandOrange rounded border-gray-300"><span class="text-sm text-gray-600">${b}</span></label>`).join('')}</div></div>
+                                    <div class="mb-4"><h4 class="font-bold text-sm mb-2 text-brandDark">Durum</h4><div class="space-y-1">${conditions.map(c => `<label class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded"><input type="checkbox" value="${c}" onchange="app.logic.listing.updateFilter('condition', this.value, this.checked)" class="mr-2 text-brandOrange focus:ring-brandOrange rounded border-gray-300"><span class="text-sm text-gray-600">${c}</span></label>`).join('')}</div></div>`;
+                        
+                        if(category) {
+                            const specConfig = categoryFilters[category];
+                            if (specConfig) {
+                                Object.entries(specConfig).forEach(([key, config]) => {
+                                    html += `<div class="mb-4"><h4 class="font-bold text-sm mb-2 text-brandDark">${config.label}</h4><div class="space-y-1">${config.options.map(opt => `<label class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded"><input type="checkbox" value="${opt}" onchange="app.logic.listing.updateFilter('specs', '${key}:${opt}', this.checked)" class="mr-2 text-brandOrange focus:ring-brandOrange rounded border-gray-300"><span class="text-sm text-gray-600">${opt}</span></label>`).join('')}</div></div>`;
+                                });
+                            }
+                            
+                            // --- TELEFON KATEGORİSİ ÖZEL FİLTRELERİ ---
+                            if (category === 'Telefon') {
+                                // 1. RENK SEÇİMİ (Visual Tags)
+                                const colors = [...new Set(items.map(p => p.color))].filter(Boolean);
+                                if (colors.length > 0) {
+                                    html += `<div class="mb-4"><h4 class="font-bold text-sm mb-2 text-brandDark">Renk</h4><div class="flex flex-wrap gap-2">`;
+                                    html += colors.map(c => `
+                                        <label class="cursor-pointer group select-none">
+                                            <input type="checkbox" class="peer sr-only" value="${c}" onchange="app.logic.listing.updateFilter('color', this.value, this.checked)">
+                                            <div class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 transition-all hover:border-brandBlue peer-checked:bg-brandBlue peer-checked:text-white peer-checked:border-brandBlue shadow-sm">
+                                                ${c}
+                                            </div>
+                                        </label>
+                                    `).join('');
+                                    html += `</div></div>`;
+                                }
+
+                                // 2. PİL SAĞLIĞI ARALIĞI (Range Logic)
+                                html += `<div class="mb-4"><h4 class="font-bold text-sm mb-2 text-brandDark">Pil Sağlığı</h4><div class="space-y-1">
+                                    <label class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded"><input type="checkbox" value="90-100" onchange="app.logic.listing.updateFilter('battery', this.value, this.checked)" class="mr-2 text-brandOrange focus:ring-brandOrange rounded border-gray-300"><span class="text-sm text-gray-600">%90 - %100 (Mükemmel)</span></label>
+                                    <label class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded"><input type="checkbox" value="80-89" onchange="app.logic.listing.updateFilter('battery', this.value, this.checked)" class="mr-2 text-brandOrange focus:ring-brandOrange rounded border-gray-300"><span class="text-sm text-gray-600">%80 - %89 (İyi)</span></label>
+                                    <label class="flex items-center cursor-pointer hover:bg-gray-50 p-1 rounded"><input type="checkbox" value="0-79" onchange="app.logic.listing.updateFilter('battery', this.value, this.checked)" class="mr-2 text-brandOrange focus:ring-brandOrange rounded border-gray-300"><span class="text-sm text-gray-600">%80 Altı (Servis)</span></label>
+                                </div></div>`;
+                            }
+                        }
+                        
+                        document.getElementById('dynamicFilters').innerHTML = html;
+                    },
+                    updateFilter: (type, value, checked) => {
+                        // Sadece state güncellenir, applyFilters çağrılmaz (Performans/Batch Filtering)
+                        if (type === 'brand' || type === 'condition' || type === 'color' || type === 'battery') {
+                            if(!state.filters[type]) state.filters[type] = [];
+                            if(checked) state.filters[type].push(value);
+                            else state.filters[type] = state.filters[type].filter(v => v !== value);
+                        } else if (type === 'specs') {
+                            const [specKey, specVal] = value.split(':');
+                            if(!state.filters.specs[specKey]) state.filters.specs[specKey] = [];
+                            if(checked) state.filters.specs[specKey].push(specVal);
+                            else state.filters.specs[specKey] = state.filters.specs[specKey].filter(v => v !== specVal);
+                        }
+                    },
+                    clearFilters: () => app.logic.listing.init(app.logic.listing.activeCategory),
+                    applyFilters: () => {
+                        let result = products;
+                        if(app.logic.listing.activeCategory) result = result.filter(p => p.category === app.logic.listing.activeCategory);
+                        
+                        // Standart Filtreler
+                        if(state.filters.brand.length > 0) result = result.filter(p => state.filters.brand.includes(p.brand));
+                        if(state.filters.condition.length > 0) result = result.filter(p => state.filters.condition.includes(p.condition));
+                        
+                        // Renk Filtresi (Sadece Telefon)
+                        if(state.filters.color && state.filters.color.length > 0) result = result.filter(p => state.filters.color.includes(p.color));
+                        
+                        // Dinamik Özellikler
+                        Object.entries(state.filters.specs).forEach(([key, values]) => {
+                            if(values.length > 0) result = result.filter(p => { const pVal = p.specs[key]; if(!pVal) return false; return values.some(v => pVal.includes(v)); });
+                        });
+
+                        // Pil Sağlığı Aralık Mantığı (Sadece Telefon)
+                        if(state.filters.battery && state.filters.battery.length > 0) {
+                            result = result.filter(p => {
+                                if(!p.specs.batteryHealth) return false;
+                                const val = parseInt(p.specs.batteryHealth.replace(/\D/g, '')); // "%98" -> 98
+                                return state.filters.battery.some(range => {
+                                    const [min, max] = range.split('-').map(Number);
+                                    return val >= min && val <= max;
+                                });
+                            });
+                        }
+
+                        // Arama Mantığı
+                        if(state.searchQuery) {
+                            const terms = state.searchQuery.toLowerCase().split(' ').filter(t => t);
+                            result = result.filter(p => {
+                                const searchStr = `${p.brand} ${p.model} ${p.category} ${Object.values(p.specs).join(' ')}`.toLowerCase().replace(/İ/g,'i').replace(/ı/g,'i');
+                                return terms.every(term => searchStr.includes(term.replace(/İ/g,'i').replace(/ı/g,'i')));
+                            });
+                        }
+                        app.logic.listing.filtered = result;
+                        app.logic.listing.renderGrid();
+                    },
+                    sortProducts: (criteria) => {
+                        let sorted = [...app.logic.listing.filtered];
+                        if (criteria === 'price-asc') sorted.sort((a,b) => a.price - b.price);
+                        else if (criteria === 'price-desc') sorted.sort((a,b) => b.price - a.price);
+                        else if (criteria === 'recommended') sorted.sort((a,b) => a.id - b.id);
+                        app.logic.listing.filtered = sorted;
+                        app.logic.listing.renderGrid();
+                    },
+                    renderGrid: () => {
+                         const grid = document.getElementById('listingGrid');
+                         const empty = document.getElementById('emptyState');
+                         const count = document.getElementById('resultCount');
+                         const list = app.logic.listing.filtered;
+                         if(list.length === 0) { grid.innerHTML=''; empty.classList.remove('hidden'); }
+                         else { empty.classList.add('hidden'); grid.innerHTML = list.map(p => app.components.productCard(p)).join(''); }
+                         if(count) count.innerText = `${list.length} ürün bulundu`;
+                    }
+                },
+
+                detail: {
+                    currentRating: 0,
+                    slideIndex: 0,
+                    init: (product) => { app.logic.detail.currentRating = 0; app.logic.detail.slideIndex = 0; app.logic.detail.updateSlide(); },
+                    setRating: (n) => {
+                        app.logic.detail.currentRating = n;
+                        const stars = document.getElementById('starInput').children;
+                        for(let i=0; i<5; i++) stars[i].className = i < n ? "fa-solid fa-star text-yellow-400" : "fa-solid fa-star text-gray-300";
+                    },
+                    submitReview: (id) => {
+                        const text = document.getElementById('reviewText').value;
+                        if(!text || app.logic.detail.currentRating===0) return app.showToast('Puan ve yorum girin', 'error');
+                        if(!state.reviews[id]) state.reviews[id]=[];
+                        state.reviews[id].push({name:"Misafir", date:new Date().toLocaleDateString('tr-TR'), rating:app.logic.detail.currentRating, text});
+                        localStorage.setItem('aldim_reviews', JSON.stringify(state.reviews));
+                        app.showToast('Yorum eklendi', 'success');
+                        app.router('detail', {id});
+                    },
+                    moveSlide: (dir) => {
+                        let idx = app.logic.detail.slideIndex + dir;
+                        if(idx < 0) idx = 2; // Loop to end
+                        if(idx > 2) idx = 0; // Loop to start
+                        app.logic.detail.slideIndex = idx;
+                        app.logic.detail.updateSlide();
+                    },
+                    updateSlide: () => {
+                        const track = document.getElementById('galleryTrack');
+                        if(track) track.style.transform = `translateX(-${app.logic.detail.slideIndex * 100}%)`;
+                        const dots = document.getElementById('galleryDots');
+                        if(dots) {
+                            Array.from(dots.children).forEach((d, i) => {
+                                d.className = `w-2 h-2 rounded-full ${i === app.logic.detail.slideIndex ? 'bg-brandBlue' : 'bg-gray-300'}`;
+                            });
+                        }
+                    }
+                },
+
+                checkout: { init: () => {}, nextStep: () => {}, formatCard: (input) => { input.value = input.value.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim(); }, finish: () => {} }
+            },
+
+            modals: {
+                auth: { open: () => document.getElementById('authModal').classList.remove('hidden'), close: () => document.getElementById('authModal').classList.add('hidden'), login: () => { app.showToast('Giriş yapıldı', 'success'); app.modals.auth.close(); }, register: () => { app.showToast('Kayıt olundu', 'success'); app.modals.auth.close(); }, toggleMode: () => {} },
+                tradeIn: {
+                    data: { category: '', brand: '', model: '' },
+                    open: () => { document.getElementById('tradeInModal').classList.remove('hidden'); app.modals.tradeIn.renderStep1(); },
+                    close: () => document.getElementById('tradeInModal').classList.add('hidden'),
+                    renderStep1: () => {
+                        document.getElementById('tradeInContent').innerHTML = `<div class="space-y-4"><label class="block font-bold">Kategori Seçin</label><select id="tradeCat" class="w-full p-3 border rounded-lg" onchange="app.modals.tradeIn.updateBrands(this.value)"><option value="">Seçiniz...</option>${Object.keys(tradeInData.categories).map(c => `<option value="${c}">${c}</option>`).join('')}</select><label class="block font-bold opacity-50" id="lblBrand">Marka Seçin</label><select id="tradeBrand" class="w-full p-3 border rounded-lg" disabled onchange="app.modals.tradeIn.updateModels(this.value)"><option value="">Önce kategori seçin</option></select><label class="block font-bold opacity-50" id="lblModel">Model Seçin</label><select id="tradeModel" class="w-full p-3 border rounded-lg" disabled onchange="app.modals.tradeIn.data.model = this.value; document.getElementById('btnTradeNext').disabled = false; document.getElementById('btnTradeNext').classList.remove('opacity-50');"><option value="">Önce marka seçin</option></select><button id="btnTradeNext" disabled class="w-full bg-brandBlue text-white py-3 rounded-lg font-bold opacity-50 mt-4 hover:bg-blue-700 transition" onclick="app.modals.tradeIn.renderStep2()">Devam Et</button></div>`;
+                    },
+                    updateBrands: (cat) => { app.modals.tradeIn.data.category = cat; document.getElementById('tradeBrand').disabled = false; document.getElementById('lblBrand').classList.remove('opacity-50'); document.getElementById('tradeBrand').innerHTML = '<option value="">Marka Seçin...</option>' + (tradeInData.categories[cat]||[]).map(b => `<option value="${b}">${b}</option>`).join(''); },
+                    updateModels: (brand) => { app.modals.tradeIn.data.brand = brand; document.getElementById('tradeModel').disabled = false; document.getElementById('lblModel').classList.remove('opacity-50'); document.getElementById('tradeModel').innerHTML = '<option value="">Model Seçin...</option>' + (tradeInData.models[brand]||[]).map(m => `<option value="${m}">${m}</option>`).join(''); },
+                    renderStep2: () => {
+                        const qs = tradeInData.questions[app.modals.tradeIn.data.category] || [];
+                        document.getElementById('tradeInContent').innerHTML = `<h4 class="font-bold text-lg mb-4 text-center text-brandDark border-b pb-2">${app.modals.tradeIn.data.brand} ${app.modals.tradeIn.data.model} Durumu</h4><div class="space-y-4">${qs.map(q => `<div class="bg-gray-50 p-4 rounded-lg border border-gray-100"><label class="block font-bold mb-2 text-sm">${q.label}</label><div class="space-y-2">${q.options.map((opt, i) => `<label class="flex items-center cursor-pointer"><input type="radio" name="${q.id}" value="${opt}" ${i===0?'checked':''} class="mr-2 text-brandOrange focus:ring-brandOrange"><span class="text-sm">${opt}</span></label>`).join('')}</div></div>`).join('')}<button onclick="app.modals.tradeIn.renderResult()" class="w-full bg-brandOrange text-white py-3 rounded-lg font-bold shadow-lg mt-6 hover:bg-orange-600 transition">Teklifi Gör</button></div>`;
+                    },
+                    renderResult: () => { const price = Math.floor(Math.random() * (45000 - 10000 + 1) + 10000); document.getElementById('tradeInContent').innerHTML = `<div class="text-center animate-fade-in py-6"><div class="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6"><i class="fa-solid fa-gift text-5xl text-green-600"></i></div><h4 class="text-xl font-bold mb-2">Tahmini Teklifimiz</h4><div class="text-5xl font-bold text-brandOrange mb-6">${price.toLocaleString('tr-TR')} TL</div><p class="text-gray-500 text-sm mb-8 bg-blue-50 p-4 rounded-lg border border-blue-100">Müşteri temsilcimiz, cihazınızı inceledikten sonra bu fiyatı teyit etmek için sizi arayacaktır.</p><button onclick="app.modals.tradeIn.close(); app.showToast('Talep başarıyla oluşturuldu!', 'success')" class="bg-brandBlue text-white px-10 py-3 rounded-full font-bold shadow-lg hover:bg-blue-700 transition">Teklifi Kabul Et</button></div>`; }
+                },
+                compare: { open: () => { if(state.compare.length < 2) return app.showToast('En az 2 ürün seçin', 'error'); document.getElementById('compareModal').classList.remove('hidden'); app.modals.compare.render(); }, close: () => document.getElementById('compareModal').classList.add('hidden'), render: () => { const items = state.compare.map(id => products.find(p => p.id === id)); const diffOnly = document.getElementById('diffToggle') ? document.getElementById('diffToggle').checked : false; const container = document.getElementById('compareContent'); let allSpecs = new Set(); items.forEach(i => Object.keys(i.specs).forEach(k => allSpecs.add(k))); const specKeys = Array.from(allSpecs); let html = `<div class="mb-6 flex items-center gap-2 bg-blue-50 p-3 rounded-lg border border-blue-100 inline-block"><input type="checkbox" id="diffToggle" onchange="app.modals.compare.render()" ${diffOnly ? 'checked' : ''} class="w-5 h-5 text-brandBlue rounded"><label for="diffToggle" class="font-medium cursor-pointer select-none">Sadece Farkları Göster</label></div>`; html += `<div class="grid border rounded-xl overflow-hidden shadow-sm bg-white" style="grid-template-columns: 150px repeat(${items.length}, minmax(200px, 1fr))">`; html += `<div class="p-4 font-bold border-b border-r bg-gray-50 flex items-center sticky left-0 z-10">Ürün Özellikleri</div>`; items.forEach(i => html += `<div class="p-4 border-b border-r text-center relative group"><button onclick="app.logic.toggleCompare(${i.id}); app.modals.compare.render(); if(state.compare.length<2) app.modals.compare.close()" class="absolute top-2 right-2 text-gray-300 hover:text-red-500"><i class="fa-solid fa-circle-xmark text-xl"></i></button><img src="${i.image}" onerror="this.onerror=null;this.src='https://placehold.co/600x400/eee/999?text=Gorsel+Yok'" class="h-24 mx-auto mb-3 object-contain"><div class="font-bold text-sm text-brandDark h-10 overflow-hidden mb-1">${i.brand} ${i.model}</div><div class="text-brandOrange font-bold text-lg">${i.price.toLocaleString('tr-TR')} TL</div></div>`); specKeys.forEach(k => { const vals = items.map(i => i.specs[k] || '-'); const isDiff = new Set(vals).size > 1; if(!diffOnly || isDiff) { html += `<div class="p-4 border-b border-r bg-gray-50 font-medium capitalize text-sm flex items-center sticky left-0 z-10">${k.replace(/([A-Z])/g, ' $1')}</div>`; vals.forEach(v => html += `<div class="p-4 border-b border-r text-center text-sm flex items-center justify-center ${isDiff ? 'bg-yellow-50 font-medium' : ''}">${v}</div>`); } }); html += '</div>'; container.innerHTML = html; } },
+                info: { open: (title) => { document.getElementById('infoModalTitle').innerText = title; document.getElementById('infoModalBody').innerHTML = "<p class='mb-4'>ALDIM.COM, ikinci el teknoloji alışverişinde güveni ve kaliteyi ön planda tutan yeni nesil bir e-ticaret platformudur.</p><p class='mb-4'>Tüm cihazlarımız, uzman teknisyenlerimiz tarafından 40 nokta kontrolünden geçirilir, yenilenir ve 12 ay garanti ile satışa sunulur.</p><p>Amacımız, elektronik atık oluşumunu azaltarak sürdürülebilir bir geleceğe katkıda bulunurken, kullanıcılarımıza en iyi teknolojiyi en uygun fiyatlarla sunmaktır.</p>"; document.getElementById('infoModal').classList.remove('hidden'); }, close: () => document.getElementById('infoModal').classList.add('hidden') },
+                contact: { open: () => document.getElementById('contactModal').classList.remove('hidden'), close: () => document.getElementById('contactModal').classList.add('hidden'), submit: () => { app.showToast('Mesajınız başarıyla gönderildi.', 'success'); app.modals.contact.close(); } }
+            },
+
+            helpers: {
+                renderStars: (r) => { let h=''; for(let i=1;i<=5;i++) h+= i<=r ? '<i class="fa-solid fa-star"></i>' : (i-0.5<=r ? '<i class="fa-solid fa-star-half-stroke"></i>' : '<i class="fa-regular fa-star"></i>'); return h; },
+                getConditionColor: (c) => (c==="Mükemmel" ? "text-green-600 bg-green-600 border-green-200" : (c==="İyi"||c==="Sağlam" ? "text-blue-600 bg-blue-600 border-blue-200" : "text-orange-600 bg-orange-600 border-orange-200")),
+                generateProductDescription: (p) => {
+                    if(p.category === 'Telefon') return `Bu ${p.condition} durumdaki ${p.brand} ${p.model} (${p.color}), ${p.specs.storage} depolama alanı ve ${p.specs.batteryHealth} pil sağlığı ile performansından ödün vermiyor. ${p.specs.warranty} kapsamındadır ve ${p.specs.biometrics} sorunsuz çalışmaktadır.`;
+                    if(p.category === 'Laptop') return `${p.specs.processor} işlemci, ${p.specs.ram} RAM ve ${p.specs.gpu} grafik birimiyle donatılmış bu ${p.brand} ${p.model}, yüksek performans gerektiren işleriniz ve oyunlarınız için idealdir. ${p.condition} kozmetik durumdadır.`;
+                    if(p.category === 'Konsol') return `${p.specs.version} sürüm ${p.brand} ${p.model}, ${p.specs.controllerCount} adet kol ile birlikte gelir ve ${p.specs.storage || ''} depolama kapasitesine sahiptir. Arkadaşlarınızla keyifli vakit geçirmeniz için hazır.`;
+                    return `${p.brand} ${p.model} şimdi stoklarımızda. Tüm kontrolleri yapılmış ve satışa hazırdır.`;
+                },
+                renderFeaturedSection: () => {
+                    const randomDeals = products.sort(() => 0.5 - Math.random()).slice(0, 4);
+                    return `
+                    <div class="container mx-auto px-4 mt-8 mb-8" id="featured-section">
+                        <!-- Trust Banner -->
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12 bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+                            <div class="flex flex-col items-center text-center gap-2"><div class="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-brandBlue mb-1"><i class="fa-solid fa-truck-fast text-2xl"></i></div><div class="font-bold text-sm">Ücretsiz Kargo<br><span class="text-xs text-gray-500 font-normal">Tüm siparişlerde</span></div></div>
+                            <div class="flex flex-col items-center text-center gap-2"><div class="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-brandBlue mb-1"><i class="fa-solid fa-shield-halved text-2xl"></i></div><div class="font-bold text-sm">12 Ay Garanti<br><span class="text-xs text-gray-500 font-normal">Aldım.com güvencesi</span></div></div>
+                            <div class="flex flex-col items-center text-center gap-2"><div class="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-brandBlue mb-1"><i class="fa-solid fa-rotate-left text-2xl"></i></div><div class="font-bold text-sm">14 Gün İade<br><span class="text-xs text-gray-500 font-normal">Koşulsuz şartsız</span></div></div>
+                            <div class="flex flex-col items-center text-center gap-2"><div class="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-brandBlue mb-1"><i class="fa-solid fa-screwdriver-wrench text-2xl"></i></div><div class="font-bold text-sm">Ekspertiz Raporlu<br><span class="text-xs text-gray-500 font-normal">40 nokta kontrolü</span></div></div>
+                        </div>
+                        <!-- Deal of the Day -->
+                        <div class="mb-8">
+                            <h2 class="text-2xl font-bold text-brandDark border-l-4 border-red-500 pl-3 mb-6 flex items-center gap-2">🔥 Günün Süper Fırsatları <span class="text-xs font-normal text-gray-500 bg-gray-100 px-2 py-1 rounded-full ml-2">Sınırlı Stok</span></h2>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+                                ${randomDeals.map(p => {
+                                    const discPrice = Math.floor(p.price * 0.8);
+                                    return `
+                                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition duration-300 group relative">
+                                        <div class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded shadow z-10 animate-pulse">%20 İNDİRİM</div>
+                                        <div class="p-4 flex items-center justify-center bg-white h-48 overflow-hidden cursor-pointer relative" onclick="app.router('detail', {id:${p.id}})">
+                                            <img src="${p.image}" onerror="this.onerror=null;this.src='https://placehold.co/600x400/eee/999?text=Gorsel+Yok'" class="max-h-full max-w-full object-contain transform group-hover:scale-110 transition duration-500">
+                                        </div>
+                                        <div class="p-4 border-t border-gray-50">
+                                            <h3 class="font-bold text-sm text-brandDark truncate mb-1">${p.brand} ${p.model}</h3>
+                                            <div class="flex items-center gap-2 mb-3">
+                                                <span class="text-xs text-gray-400 line-through">${p.price.toLocaleString('tr-TR')} TL</span>
+                                                <span class="text-lg font-bold text-red-600">${discPrice.toLocaleString('tr-TR')} TL</span>
+                                            </div>
+                                            <button onclick="app.router('detail', {id:${p.id}})" class="w-full bg-brandDark text-white text-xs py-2.5 rounded-lg font-bold hover:bg-brandBlue transition">İncele</button>
+                                        </div>
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>`;
+                }
+            },
+
+            updateBadges: () => {
+                const update = (id, count) => { const el = document.getElementById(id); el.innerText = count; if(count>0) el.classList.remove('hidden'); else el.classList.add('hidden'); };
+                update('headerCartBadge', state.cart.length);
+                update('headerFavBadge', state.wishlist.length);
+                update('headerCompareBadge', state.compare.length);
+                update('fabCompareBadge', state.compare.length);
+            },
+
+            showToast: (msg, type) => {
+                const t = document.createElement('div');
+                t.className = `${type==='success'?'bg-green-500':(type==='error'?'bg-red-500':'bg-blue-500')} text-white px-6 py-4 rounded-lg shadow-lg flex items-center gap-3 animate-fade-in mb-2 transform transition-all duration-300`;
+                t.innerHTML = `<i class="fa-solid ${type==='success'?'fa-circle-check':(type==='error'?'fa-triangle-exclamation':'fa-circle-info')} text-xl"></i> <span class="font-medium">${msg}</span>`;
+                document.getElementById('toast-container').appendChild(t);
+                setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(100%)'; setTimeout(()=>t.remove(), 300) }, 3000);
+            },
+
+            setupSearch: () => {
+                let debounce;
+                const handleSearch = (e) => {
+                    clearTimeout(debounce);
+                    debounce = setTimeout(() => {
+                        const q = e.target.value;
+                        if(state.view === 'listing') {
+                            state.searchQuery = q;
+                            app.logic.listing.applyFilters();
+                        } else if(q.length > 2) {
+                             const results = products.filter(p => (p.brand + ' ' + p.model).toLowerCase().includes(q.toLowerCase())).slice(0,5);
+                             const resBox = document.getElementById('searchResults');
+                             if(results.length > 0) {
+                                 resBox.innerHTML = results.map(p => `<div onclick="app.router('detail', {id:${p.id}}); document.getElementById('searchResults').classList.add('hidden')" class="p-3 border-b hover:bg-gray-50 cursor-pointer flex gap-3 items-center group"><div class="w-10 h-10 bg-gray-50 flex items-center justify-center rounded"><img src="${p.image}" onerror="this.onerror=null;this.src='https://placehold.co/600x400/eee/999?text=Gorsel+Yok'" class="max-h-full max-w-full object-contain"></div><div><div class="font-bold text-sm text-brandDark group-hover:text-brandBlue">${p.brand} ${p.model}</div><div class="text-xs text-brandOrange font-bold">${p.price.toLocaleString('tr-TR')} TL</div></div></div>`).join('');
+                                 resBox.classList.remove('hidden');
+                             } else resBox.classList.add('hidden');
+                        } else {
+                            document.getElementById('searchResults').classList.add('hidden');
+                        }
+                    }, 300);
+                };
+                
+                const globalInput = document.getElementById('globalSearch');
+                const mobileInput = document.getElementById('mobileSearch');
+                
+                if(globalInput) globalInput.addEventListener('input', handleSearch);
+                if(mobileInput) mobileInput.addEventListener('input', handleSearch);
+                
+                document.addEventListener('click', (e) => { 
+                    if(!e.target.closest('#globalSearch') && !e.target.closest('#mobileSearch')) {
+                        document.getElementById('searchResults').classList.add('hidden');
+                    }
+                });
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', app.init);
+    </script>
+</body>
+</html>
